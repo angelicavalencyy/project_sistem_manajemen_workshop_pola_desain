@@ -1,302 +1,571 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Task Manager: Observer dan Strategy</title>
+<title>Penjelasan Proyek: Task Manager (Observer dan Strategy)</title>
 <style>
-  :root { --bg:#f7f7fb; --card:#fff; --ink:#1d1f2a; --muted:#5b6175; --accent:#4f46e5; --ok:#15803d; --warn:#b45309; --line:#e2e4ee; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.55; }
-  header { background:var(--accent); color:#fff; padding:28px 24px; }
-  header h1 { margin:0 0 6px; font-size:1.6rem; }
-  header p { margin:0; opacity:.9; }
-  nav { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); z-index:5; overflow-x:auto; white-space:nowrap; }
-  nav a { display:inline-block; padding:12px 14px; color:var(--ink); text-decoration:none; font-size:.92rem; border-bottom:3px solid transparent; }
-  nav a:hover { border-bottom-color:var(--accent); }
-  main { max-width:980px; margin:0 auto; padding:20px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; margin:20px 0; }
-  section h2 { margin-top:0; font-size:1.3rem; }
-  section h3 { margin:22px 0 8px; font-size:1.02rem; color:var(--accent); }
-  .tldr { background:#eef2ff; border-left:4px solid var(--accent); padding:12px 16px; border-radius:6px; margin:12px 0; }
-  .warn { background:#fff7ed; border-left:4px solid var(--warn); padding:12px 16px; border-radius:6px; margin:12px 0; }
-  .ok { background:#f0fdf4; border-left:4px solid var(--ok); padding:12px 16px; border-radius:6px; margin:12px 0; }
-  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:8px 0; }
+  :root {
+    --bg:#f5f6fa; --card:#ffffff; --ink:#1b1e2b; --muted:#5d6378; --line:#e1e4ef;
+    --accent:#4f46e5; --accent-soft:#e7e9fd; --ok:#15803d; --ok-soft:#dcfce7;
+    --todo:#92400e; --todo-soft:#fef3c7; --code-bg:#1d2033; --code-ink:#e6e8f5;
+    --box:#f1f2f9; --box-line:#c5c9e0; --shadow:0 1px 2px rgba(20,24,40,.06);
+  }
+  [data-theme="dark"] {
+    --bg:#0f1117; --card:#171a24; --ink:#e7e9f3; --muted:#9aa1b8; --line:#2a2e3d;
+    --accent:#8b8cf8; --accent-soft:#25274a; --ok:#4ade80; --ok-soft:#133523;
+    --todo:#fbbf24; --todo-soft:#3a2e12; --code-bg:#0b0d14; --code-ink:#d6d9ea;
+    --box:#1d2130; --box-line:#343a50; --shadow:none;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  header { background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; padding:26px 24px 22px; position:relative; }
+  header h1 { margin:0 0 4px; font-size:1.5rem; }
+  header p { margin:0; opacity:.9; font-size:.95rem; }
+  #theme-toggle { position:absolute; top:18px; right:20px; background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:6px 14px; cursor:pointer; font-size:.85rem; }
+  #theme-toggle:hover { background:rgba(255,255,255,.28); }
+  .tabs { position:sticky; top:0; z-index:10; background:var(--card); border-bottom:1px solid var(--line); overflow-x:auto; white-space:nowrap; }
+  .tabs button { background:none; border:none; color:var(--muted); padding:13px 15px; font-size:.92rem; cursor:pointer; border-bottom:3px solid transparent; font-family:inherit; }
+  .tabs button:hover { color:var(--ink); }
+  .tabs button[aria-selected="true"] { color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+  main { max-width:1000px; margin:0 auto; padding:18px 20px 40px; }
+  .panel { display:none; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; margin-top:16px; box-shadow:var(--shadow); }
+  .panel.active { display:block; }
+  .panel h2 { margin:0 0 6px; font-size:1.3rem; }
+  .panel .lead { color:var(--muted); margin:0 0 14px; }
+  .panel h3 { margin:24px 0 8px; font-size:1.02rem; color:var(--accent); }
+  .tldr { background:var(--accent-soft); border-left:4px solid var(--accent); padding:12px 16px; border-radius:8px; margin:10px 0 14px; }
+  .note { background:var(--todo-soft); border-left:4px solid var(--todo); padding:12px 16px; border-radius:8px; margin:12px 0; }
+  .good { background:var(--ok-soft); border-left:4px solid var(--ok); padding:12px 16px; border-radius:8px; margin:12px 0; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:6px 0 10px; }
   th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { background:#f3f4fa; }
-  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.88rem; }
-  code { background:#f1f2f7; padding:1px 5px; border-radius:4px; }
-  pre { background:#1f2233; color:#e8eaf6; padding:14px 16px; border-radius:8px; overflow-x:auto; white-space:pre; }
-  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0; }
-  .box { background:#f3f4fa; border:1px solid #c7cbe0; border-radius:8px; padding:8px 12px; font-size:.9rem; }
-  .box.hot { background:#eef2ff; border-color:var(--accent); }
-  .arrow { color:var(--muted); font-weight:700; }
-  ol.steps li { margin-bottom:8px; }
-  .badge { display:inline-block; font-size:.75rem; padding:2px 8px; border-radius:999px; background:#e0e7ff; color:#3730a3; margin-left:6px; vertical-align:middle; }
-  .badge.todo { background:#fef3c7; color:#92400e; }
-  .badge.done { background:#dcfce7; color:#166534; }
-  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:24px; }
+  th { background:var(--box); font-weight:600; }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.87em; background:var(--box); padding:1px 5px; border-radius:4px; }
+  pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86rem; background:var(--code-bg); color:var(--code-ink); padding:14px 16px; border-radius:8px; overflow-x:auto; white-space:pre; }
+  pre code { background:none; padding:0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:12px 0; }
+  .card { background:var(--box); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card h4 { margin:0 0 4px; font-size:.98rem; }
+  .card p { margin:0; color:var(--muted); font-size:.9rem; }
+  .badge { display:inline-block; font-size:.74rem; padding:2px 9px; border-radius:999px; background:var(--accent-soft); color:var(--accent); vertical-align:middle; margin-left:4px; }
+  .badge.done { background:var(--ok-soft); color:var(--ok); }
+  .badge.todo { background:var(--todo-soft); color:var(--todo); }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
+  .step { background:var(--box); border:2px solid var(--box-line); color:var(--ink); border-radius:10px; padding:10px 12px; font-size:.88rem; cursor:pointer; font-family:inherit; text-align:left; max-width:240px; }
+  .step .n { display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:var(--accent); color:#fff; font-size:.78rem; margin-right:6px; }
+  .step.active { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .arrow { color:var(--muted); font-weight:700; font-size:1.1rem; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .btn { background:var(--accent); color:#fff; border:none; border-radius:8px; padding:8px 14px; cursor:pointer; font-family:inherit; font-size:.9rem; }
+  .btn.alt { background:var(--box); color:var(--ink); border:1px solid var(--box-line); }
+  .detail { background:var(--box); border:1px solid var(--line); border-radius:10px; padding:14px 16px; min-height:90px; }
+  .detail h4 { margin:0 0 6px; color:var(--accent); }
+  .detail p { margin:0 0 6px; }
+  .lane { border:1px dashed var(--box-line); border-radius:10px; padding:12px; margin:10px 0; }
+  .lane-title { font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9rem; }
+  ol.steps li, ul li { margin-bottom:6px; }
+  details { border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; background:var(--box); }
+  summary { cursor:pointer; font-weight:600; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:20px; }
+  @media (max-width:640px) { .panel { padding:16px; } .step { max-width:100%; } }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>Sistem Manajemen Tugas (Task Manager)</h1>
-  <p>UAS Pola Desain. Backend Express.js dengan pola Observer dan Strategy. Dibuat per 29 November 2026.</p>
+  <h1>Penjelasan Proyek: Sistem Manajemen Tugas</h1>
+  <p>UAS Pola Desain. Backend Express.js dengan Observer dan Strategy. Per 29 November 2026, dari branch <code>main</code>.</p>
+  <button id="theme-toggle" type="button" aria-label="Ganti tema terang dan gelap">Mode gelap</button>
 </header>
 
-<nav>
-  <a href="#ringkasan">Ringkasan</a>
-  <a href="#alur">Alur</a>
-  <a href="#struktur">Struktur folder</a>
-  <a href="#tasks">Modul Tasks</a>
-  <a href="#notifications">Notifikasi</a>
-  <a href="#activity">Activity Log</a>
-  <a href="#sorting">Sorting</a>
-  <a href="#reports">Reports</a>
-  <a href="#setup">Setup</a>
-  <a href="#run">Menjalankan</a>
-  <a href="#status">Status</a>
+<nav class="tabs" role="tablist" aria-label="Navigasi bagian dokumen">
+  <button role="tab" data-tab="ringkasan" aria-selected="true">Ringkasan</button>
+  <button role="tab" data-tab="alur">Alur</button>
+  <button role="tab" data-tab="struktur">Struktur</button>
+  <button role="tab" data-tab="tasks">Tasks</button>
+  <button role="tab" data-tab="notifications">Notifications</button>
+  <button role="tab" data-tab="activity">Activity Log</button>
+  <button role="tab" data-tab="sorting">Sorting</button>
+  <button role="tab" data-tab="reports">Reports</button>
+  <button role="tab" data-tab="setup">Setup</button>
+  <button role="tab" data-tab="menjalankan">Menjalankan</button>
+  <button role="tab" data-tab="status">Status</button>
 </nav>
 
 <main>
 
-<section id="ringkasan">
-  <h2>1. Ringkasan</h2>
-  <p>Backend ini memakai dua pola desain.</p>
+<!-- ============ RINGKASAN ============ -->
+<section id="ringkasan" class="panel active" role="tabpanel">
+  <h2>Ringkasan proyek</h2>
+  <p class="lead">Aplikasi kanban untuk tim. Tugas dibuat, dipindah antar kolom, dan diurutkan. Setiap perubahan menghasilkan notifikasi, catatan aktivitas, dan bisa diekspor.</p>
+
+  <h3>Pola desain yang dipakai</h3>
   <table>
-    <tr><th>Pola</th><th>Peran dalam sistem</th><th>Contoh di kode</th></tr>
-    <tr><td><b>Observer</b></td><td>Saat tugas berubah, pemberi sinyal (Subject) memberi tahu semua pendengar (Observer) tanpa tahu siapa mereka.</td><td><code>TaskManager</code> memberi tahu <code>NotificationService</code> dan <code>ActivityLogService</code></td></tr>
-    <tr><td><b>Strategy</b></td><td>Algoritma atau cara kerja dipilih saat runtime lewat kelas terpisah dengan kontrak yang sama.</td><td>Channel notifikasi (in-app, email, push), urutan sorting, format export (CSV, JSON, PDF)</td></tr>
+    <tr><th>Pola</th><th>Gunanya di proyek ini</th><th>Dimana di kode</th></tr>
+    <tr>
+      <td><b>Observer</b></td>
+      <td>Perubahan tugas diumumkan ke banyak pihak sekaligus. Modul tasks tidak perlu tahu siapa yang mendengar.</td>
+      <td><code>tasks/task-manager.js</code> (Subject). Pendengar: <code>notifications/index.js</code> dan <code>activity-log/index.js</code>, keduanya lewat adapter di <code>shared/events/</code>.</td>
+    </tr>
+    <tr>
+      <td><b>Strategy</b></td>
+      <td>Cara kerja yang bisa ditukar dipisah ke kelas sendiri dengan kontrak yang sama.</td>
+      <td><code>notifications/strategies/</code> (in-app, email, push), <code>sorting/strategies/</code> (deadline, priority, assignee), <code>reports/strategies/</code> (CSV, JSON, PDF).</td>
+    </tr>
   </table>
-  <div class="tldr"><b>TLDR:</b> Tugas dibuat atau diubah lewat modul Tasks. Modul itu memberi sinyal ke observer. Notifikasi dan activity log menjadi observer. Sorting dan Reports memakai strategy untuk memilih cara urut dan cara ekspor.</div>
+
+  <h3>Kegunaan tiap modul</h3>
+  <div class="cards">
+    <div class="card"><h4>Tasks <span class="badge">Anggota 1</span></h4><p>Membuat, mengedit, memindahkan, dan menghapus kartu tugas. Sumber semua event.</p></div>
+    <div class="card"><h4>Notifications <span class="badge">Anggota 2</span></h4><p>Memberi tahu assignee saat tugas berubah, lewat channel yang aktif untuk tiap user.</p></div>
+    <div class="card"><h4>Activity Log <span class="badge">Anggota 4</span></h4><p>Mencatat siapa melakukan apa dan kapan, lalu mengirimnya ke klien secara real-time.</p></div>
+    <div class="card"><h4>Sorting <span class="badge">Anggota 3</span></h4><p>Mengurutkan kartu dalam kolom Kanban sesuai pilihan user. Tidak mengubah data.</p></div>
+    <div class="card"><h4>Reports <span class="badge">Anggota 5</span></h4><p>Mengekspor data tugas ke CSV, JSON, atau PDF, dan menyimpan riwayat ekspor.</p></div>
+  </div>
+
+  <div class="tldr"><b>Intinya:</b> Tasks adalah sumber event. Notifications dan Activity Log adalah pendengar. Sorting dan Reports berdiri sendiri dan memakai Strategy untuk cara kerjanya.</div>
+
+  <h3>Yang sengaja tidak dikerjakan</h3>
+  <ul>
+    <li>Login. ID pelaku dikirim lewat body atau query. Ini sesuai keputusan kelompok, karena fokusnya pola desain.</li>
+    <li>Email dan push sungguhan. Keduanya hanya dicatat di console.</li>
+    <li>Frontend. Folder <code>frontend/</code> masih placeholder.</li>
+  </ul>
 </section>
 
-<section id="alur">
-  <h2>2. Alur utama</h2>
-  <h3>Alur saat tugas dipindah kolom</h3>
-  <div class="flow">
-    <span class="box">Client: PATCH /api/tasks/:id/move</span><span class="arrow">→</span>
-    <span class="box">task-service.js<br>simpan ke DB</span><span class="arrow">→</span>
-    <span class="box hot">TaskManager<br>notifyObservers()</span><span class="arrow">→</span>
-    <span class="box">createTaskObserver<br>(adapter event)</span>
+<!-- ============ ALUR ============ -->
+<section id="alur" class="panel" role="tabpanel">
+  <h2>Alur perpindahan tugas</h2>
+  <p class="lead">Klik langkah di bawah untuk melihat apa yang terjadi. Tombol "Putar" menjalankan semua langkah berurutan.</p>
+
+  <div class="controls">
+    <button class="btn" id="flow-play" type="button">Putar</button>
+    <button class="btn alt" id="flow-reset" type="button">Ulang</button>
   </div>
-  <div class="flow">
-    <span class="box hot">createTaskObserver</span><span class="arrow">→</span>
-    <span class="box">NotificationService</span><span class="arrow">→</span>
-    <span class="box">Strategy per channel<br>in_app / email / push</span><span class="arrow">→</span>
-    <span class="box">tabel notifications</span>
+
+  <div class="lane">
+    <div class="lane-title">Jalur utama</div>
+    <div class="flow" id="flow-main">
+      <button class="step" data-step="1"><span class="n">1</span>Klien: PATCH /api/tasks/:id/move</button>
+      <span class="arrow">→</span>
+      <button class="step" data-step="2"><span class="n">2</span>task-service.js simpan ke DB</button>
+      <span class="arrow">→</span>
+      <button class="step" data-step="3"><span class="n">3</span>TaskManager.notifyObservers()</button>
+      <span class="arrow">→</span>
+      <button class="step" data-step="4"><span class="n">4</span>Adapter menerjemahkan event</button>
+    </div>
   </div>
-  <div class="flow">
-    <span class="box hot">createTaskObserver</span><span class="arrow">→</span>
-    <span class="box">ActivityLogService</span><span class="arrow">→</span>
-    <span class="box">tabel activity_logs</span><span class="arrow">→</span>
-    <span class="box">SSE /api/activity-log/stream</span>
+
+  <div class="lane">
+    <div class="lane-title">Dua observer menerima event yang sama</div>
+    <div class="flow">
+      <button class="step" data-step="5"><span class="n">5</span>NotificationService: pilih penerima dan channel</button>
+      <span class="arrow">→</span>
+      <button class="step" data-step="6"><span class="n">6</span>Strategy per channel dan tabel notifications</button>
+    </div>
+    <div class="flow">
+      <button class="step" data-step="7"><span class="n">7</span>ActivityLogService: susun kalimat dan simpan</button>
+      <span class="arrow">→</span>
+      <button class="step" data-step="8"><span class="n">8</span>Stream SSE ke klien</button>
+    </div>
+  </div>
+
+  <div class="detail" id="flow-detail" aria-live="polite">
+    <h4 id="fd-title">Pilih langkah</h4>
+    <p id="fd-body" class="sub">Klik salah satu kotak di atas.</p>
   </div>
 
   <h3>Mengapa ada adapter?</h3>
-  <p><code>TaskManager</code> mengirim <code>{ action, task, actorUserId }</code>. Notifikasi dan activity log memerlukan event kanonik <code>{ type, task: {id, title, assigneeIds}, actor: {id, name}, changes }</code>. Adapter di <code>shared/events/</code> menerjemahkan keduanya, dan kode modul tasks tidak perlu diubah.</p>
+  <p><code>TaskManager</code> mengirim <code>{ action, task, actorUserId, fromColumnId }</code>. Notifications dan Activity Log butuh event dengan tipe <code>TASK_*</code>, daftar assignee, dan nama pelaku. Adapter di <code>shared/events/</code> mengisi bagian itu dari database. Kode modul tasks tidak perlu diubah.</p>
 
-  <h3>Penanganan error</h3>
-  <p><code>TaskManager</code> memanggil setiap observer dalam try/catch. Adapter juga menangkap error sendiri, sehingga kegagalan notifikasi tidak menggagalkan operasi tugas.</p>
+  <h3>Jika salah satu observer gagal</h3>
+  <p><code>TaskManager</code> membungkus setiap pemanggilan dengan try/catch. Adapter juga menangkap error-nya sendiri. Jadi kegagalan notifikasi tidak membatalkan perpindahan tugas.</p>
 </section>
 
-<section id="struktur">
-  <h2>3. Struktur folder</h2>
-<pre>backend/
+<!-- ============ STRUKTUR ============ -->
+<section id="struktur" class="panel" role="tabpanel">
+  <h2>Struktur folder</h2>
+  <p class="lead">Satu folder per fitur di <code>modules/</code>. Folder itu dipasang otomatis ke <code>/api/&lt;nama-folder&gt;</code>.</p>
+<pre><code>backend/
   src/
-    app.js, server.js          Express, /health, /api-docs, /api
-    config/                    env.js, swagger.js, sequelize-cli.js
-    models/                    model Sequelize (dari main)
-    migrations/                6 file migration (dari main)
+    app.js, server.js           Express, /health, /api-docs, /api
+    config/                     env.js, swagger.js, sequelize-cli.js
+    models/                     model Sequelize
+    migrations/                 6 file migration
     shared/
-      patterns/                Observer.js, Subject.js
-      events/                  buildTaskEvent.js, createTaskObserver.js, defaultLookups.js
-    modules/                   satu folder per fitur, otomatis dipasang ke /api/&lt;nama&gt;
-      tasks/                   Anggota 1 (TaskManager, service, router)
-      notifications/           Anggota 2 (service, repository, strategies/)
-      sorting/                 Anggota 3 (service, repository, strategies/)
-      activity-log/            Anggota 4 (service, repository, router, SSE)
-      reports/                 Anggota 5 (service, repository, strategies/)
-  tests/
-    notifications/, shared/    unit test
-    scripts/db-create.js       membuat database jika belum ada
-  .env.example                 contoh konfigurasi (tanpa password)
-frontend/                      placeholder</pre>
-  <div class="tldr"><b>TLDR:</b> Setiap fitur punya satu folder. <code>modules/index.js</code> memasang semuanya secara otomatis, jadi anggota tidak perlu mengubah <code>app.js</code>.</div>
+      events/                   adapter event tugas (buildTaskEvent, createTaskObserver)
+    modules/                    satu folder per fitur
+      index.js                  pemasang router otomatis (jangan diubah)
+      tasks/                    Anggota 1
+      notifications/            Anggota 2
+      sorting/                  Anggota 3
+      activity-log/             Anggota 4
+      reports/                  Anggota 5
+  tests/                        notifications/, shared/, sorting/
+  scripts/db-create.js          membuat database jika belum ada
+  .env.example                  contoh konfigurasi, tanpa password
+frontend/                       placeholder
+PENJELASAN.html                 dokumen ini</code></pre>
+
+  <h3>Aturan kerja tim</h3>
+  <ul>
+    <li>Satu branch per fitur, dengan nama <code>feature/&lt;modul&gt;</code>.</li>
+    <li>Kerjakan hanya di folder modul sendiri.</li>
+    <li>Perubahan di <code>shared/</code> dibicarakan dulu.</li>
+    <li><code>.env</code> tidak pernah di-commit.</li>
+  </ul>
 </section>
 
-<section id="tasks">
-  <h2>4. Modul Tasks <span class="badge">Anggota 1</span></h2>
-  <div class="tldr"><b>TLDR:</b> Subject (Observer). Menyimpan kartu tugas, memindahkan kolom, dan memberi tahu observer.</div>
-  <h3>Endpoint</h3>
-  <table>
-    <tr><th>Method</th><th>Path</th><th>Fungsi</th></tr>
-    <tr><td>GET</td><td><code>/api/tasks/board/:boardId</code></td><td>Tampilan kanban per board</td></tr>
-    <tr><td>POST</td><td><code>/api/tasks</code></td><td>Buat tugas (bisa langsung assign user)</td></tr>
-    <tr><td>PUT</td><td><code>/api/tasks/:id</code></td><td>Edit judul, deskripsi, prioritas, deadline</td></tr>
-    <tr><td>PATCH</td><td><code>/api/tasks/:id/move</code></td><td>Pindah kolom (status)</td></tr>
-    <tr><td>DELETE</td><td><code>/api/tasks/:id</code></td><td>Hapus (soft delete)</td></tr>
-  </table>
-  <h3>File penting</h3>
+<!-- ============ TASKS ============ -->
+<section id="tasks" class="panel" role="tabpanel">
+  <h2>Tasks <span class="badge">Anggota 1</span></h2>
+  <p class="lead">Subject dalam Observer. Menyimpan kartu, memindahkan kolom, dan memberi tahu semua pendengar.</p>
+  <div class="tldr"><b>Ringkasnya:</b> <code>task-service.js</code> menyimpan perubahan, lalu <code>task-manager.js</code> memberi tahu pendengar.</div>
+
+  <h3>File</h3>
   <table>
     <tr><th>File</th><th>Isi</th></tr>
-    <tr><td><code>task-manager.js</code></td><td>Subject: <code>subscribe()</code>, <code>unsubscribe()</code>, <code>notifyObservers()</code>. Satu instance dibagi ke seluruh aplikasi.</td></tr>
-    <tr><td><code>task-service.js</code></td><td>Logika bisnis. Setiap create, update, move, dan delete memanggil <code>notifyObservers()</code>.</td></tr>
+    <tr><td><code>task-manager.js</code></td><td>Subject. Method <code>subscribe()</code>, <code>unsubscribe()</code>, dan <code>notifyObservers()</code>. Satu instance dipakai seluruh aplikasi.</td></tr>
+    <tr><td><code>task-service.js</code></td><td>Logika kartu: <code>createTask</code>, <code>updateTask</code>, <code>moveTask</code>, <code>deleteTask</code>, dan <code>getBoardView</code>. Setiap perubahan memanggil <code>notifyObservers()</code>.</td></tr>
     <tr><td><code>index.js</code></td><td>Router Express dan komentar Swagger.</td></tr>
     <tr><td><code>errors.js</code></td><td>Kelas <code>HttpError</code> untuk status error.</td></tr>
   </table>
+
+  <h3>Endpoint</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Isi body atau query penting</th></tr>
+    <tr><td>GET</td><td><code>/api/tasks/board/:boardId</code></td><td>Tampilan kanban per board</td></tr>
+    <tr><td>POST</td><td><code>/api/tasks</code></td><td><code>boardId, columnId, title, priority, deadline, createdBy, assigneeIds</code></td></tr>
+    <tr><td>PUT</td><td><code>/api/tasks/:id</code></td><td>Judul, deskripsi, prioritas, deadline, dan <code>actorUserId</code></td></tr>
+    <tr><td>PATCH</td><td><code>/api/tasks/:id/move</code></td><td><code>toColumnId, actorUserId</code></td></tr>
+    <tr><td>DELETE</td><td><code>/api/tasks/:id</code></td><td><code>actorUserId</code>. Soft delete, hanya mengisi <code>deleted_at</code>.</td></tr>
+  </table>
+
+  <h3>Event yang dikirim</h3>
+  <pre><code>notifyObservers({ action: 'created' | 'updated' | 'moved' | 'deleted', task, actorUserId, fromColumnId? })</code></pre>
+  <p class="sub">Bentuk ini diterjemahkan oleh adapter. Lihat tab Alur.</p>
 </section>
 
-<section id="notifications">
-  <h2>5. Modul Notifications <span class="badge">Anggota 2</span></h2>
-  <div class="tldr"><b>TLDR:</b> Observer dan context Strategy. Menerima event tugas, memilih penerima, lalu memanggil strategi per channel yang aktif untuk tiap user.</div>
-  <h3>Aturan penerima</h3>
-  <p>Semua assignee menerima notifikasi, kecuali pelaku aksi. Channel tiap user dibaca dari tabel <code>notification_preferences</code>. Kalau belum ada preferensi, dipakai <code>in_app</code>.</p>
-  <h3>Strategy per channel</h3>
+<!-- ============ NOTIFICATIONS ============ -->
+<section id="notifications" class="panel" role="tabpanel">
+  <h2>Notifications <span class="badge">Anggota 2</span></h2>
+  <p class="lead">Observer untuk tugas, dengan Strategy untuk tiap channel pengiriman.</p>
+  <div class="tldr"><b>Ringkasnya:</b> Semua assignee selain pelaku menerima notifikasi. Channel tiap user diatur di <code>notification_preferences</code>. Jika belum diatur, dipakai <code>in_app</code>.</div>
+
+  <h3>File</h3>
   <table>
-    <tr><th>Kelas</th><th>Perilaku sekarang</th></tr>
-    <tr><td><code>NotificationStrategy.js</code></td><td>Interface dengan method <code>send(recipient, notification)</code></td></tr>
-    <tr><td><code>InAppStrategy.js</code></td><td>Mencatat ke console. Data juga disimpan ke tabel <code>notifications</code>.</td></tr>
-    <tr><td><code>EmailStrategy.js</code></td><td>Mencatat ke console dengan prefix <code>[EMAIL]</code>. Tidak mengirim email.</td></tr>
-    <tr><td><code>PushNotificationStrategy.js</code></td><td>Mencatat ke console dengan prefix <code>[PUSH]</code>. Tidak mengirim push.</td></tr>
+    <tr><th>File</th><th>Isi</th></tr>
+    <tr><td><code>index.js</code></td><td>Mendaftarkan observer ke <code>TaskManager</code> lewat adapter, lalu mengekspor router.</td></tr>
+    <tr><td><code>notification.service.js</code></td><td><code>update(event)</code>: menentukan penerima, membaca channel, memanggil strategi, lalu menyimpan ke tabel <code>notifications</code>. Kegagalan satu channel tidak menghentikan channel lain.</td></tr>
+    <tr><td><code>notification.repository.js</code></td><td>Membaca dan menulis tabel <code>notifications</code> dan <code>notification_preferences</code> lewat Sequelize.</td></tr>
+    <tr><td><code>strategies/NotificationStrategy.js</code></td><td>Kontrak. Setiap channel wajib punya <code>send(recipient, notification)</code>.</td></tr>
+    <tr><td><code>strategies/InAppStrategy.js</code></td><td>Mencatat ke console. Data tetap disimpan oleh service.</td></tr>
+    <tr><td><code>strategies/EmailStrategy.js</code></td><td>Mencatat ke console dengan prefix <code>[EMAIL]</code>. Tidak mengirim email.</td></tr>
+    <tr><td><code>strategies/PushNotificationStrategy.js</code></td><td>Mencatat ke console dengan prefix <code>[PUSH]</code>. Tidak mengirim push.</td></tr>
     <tr><td><code>strategies/index.js</code></td><td>Konstanta <code>CHANNELS</code> dan <code>createStrategies()</code>. Channel baru didaftarkan di sini.</td></tr>
   </table>
+
   <h3>Endpoint</h3>
   <table>
     <tr><th>Method</th><th>Path</th><th>Fungsi</th></tr>
     <tr><td>GET</td><td><code>/api/notifications?userId=</code></td><td>Daftar notifikasi user</td></tr>
     <tr><td>PATCH</td><td><code>/api/notifications/:id/read</code></td><td>Tandai sudah dibaca</td></tr>
   </table>
+
   <h3>Contoh output console</h3>
-<pre>[notifications] TASK_STATUS_CHANGED task #1 oleh E2E 1 -> 2 penerima
+<pre><code>[notifications] TASK_STATUS_CHANGED task #1 oleh E2E 1 -> 2 penerima
 [IN_APP] to user 3 | Status tugas berubah | E2E 1 memperbarui tugas "Revisi Laporan"
-[notifications] terkirim channel=in_app user=3 task=#1</pre>
-  <div class="warn"><b>Catatan:</b> Email dan push hanya dicatat di console. Ini disengaja karena aplikasi berjalan lokal dan tidak mengirim pesan ke luar.</div>
+[notifications] terkirim channel=in_app user=3 task=#1</code></pre>
+
+  <div class="note"><b>Catatan:</b> Email dan push hanya dicatat di console. Itu disengaja, karena aplikasi berjalan lokal dan tidak mengirim pesan ke luar.</div>
+  <div class="good"><b>Diuji end-to-end:</b> 6 notifikasi tercatat untuk create, move, dan delete. Penerima hanya assignee, tidak pernah pelaku.</div>
 </section>
 
-<section id="activity">
-  <h2>6. Modul Activity Log <span class="badge">Anggota 4</span></h2>
-  <div class="tldr"><b>TLDR:</b> Observer kedua. Mencatat siapa melakukan apa dan kapan, lalu mendorong setiap catatan baru ke klien lewat SSE.</div>
+<!-- ============ ACTIVITY LOG ============ -->
+<section id="activity" class="panel" role="tabpanel">
+  <h2>Activity Log <span class="badge">Anggota 4</span></h2>
+  <p class="lead">Observer kedua. Mencatat siapa melakukan apa dan kapan, lalu mengirimnya ke klien yang sedang mendengarkan.</p>
+  <div class="tldr"><b>Ringkasnya:</b> Setiap event menjadi satu baris di <code>activity_logs</code> dengan kalimat yang bisa dibaca. Pindah kolom mencatat kolom asal dan tujuan.</div>
+
+  <h3>File</h3>
+  <table>
+    <tr><th>File</th><th>Isi</th></tr>
+    <tr><td><code>index.js</code></td><td>Mendaftarkan observer lewat adapter dan memasang service ke router.</td></tr>
+    <tr><td><code>observer/ActivityLogService.js</code></td><td><code>update(event)</code>: menyusun kalimat, membaca nama kolom saat pindah status, menyimpan, lalu memancarkan event <code>activity</code> ke <code>stream</code>.</td></tr>
+    <tr><td><code>ActivityLog.repository.js</code></td><td>Menyimpan dan membaca tabel <code>activity_logs</code>.</td></tr>
+    <tr><td><code>ActivityLog.router.js</code></td><td>Endpoint daftar dan stream SSE.</td></tr>
+  </table>
+
   <h3>Endpoint</h3>
   <table>
     <tr><th>Method</th><th>Path</th><th>Fungsi</th></tr>
     <tr><td>GET</td><td><code>/api/activity-log</code></td><td>Daftar riwayat</td></tr>
-    <tr><td>GET</td><td><code>/api/activity-log/stream</code></td><td>Stream real-time (text/event-stream)</td></tr>
+    <tr><td>GET</td><td><code>/api/activity-log/stream</code></td><td>Stream real-time (<code>text/event-stream</code>)</td></tr>
   </table>
+
   <h3>Kode aksi</h3>
-  <p>Kolom <code>action</code> memakai kode dari tabel referensi <code>task_action</code>: <code>created</code>, <code>updated</code>, <code>deleted</code>, <code>moved</code>. Pindah kolom dicatat dengan <code>old_value</code> dan <code>new_value</code> berisi nama kolom asal dan tujuan.</p>
-  <div class="ok"><b>Terverifikasi:</b> tes end-to-end mencatat 3 baris untuk create, move, dan delete, lengkap dengan nama kolom.</div>
+  <p>Kolom <code>action</code> memakai kode dari tabel referensi <code>task_action</code>: <code>created</code>, <code>updated</code>, <code>deleted</code>, dan <code>moved</code>.</p>
+  <div class="good"><b>Diuji end-to-end:</b> create, move, dan delete tercatat 3 baris. Catatan pindah kolom memuat nama kolom asal dan tujuan.</div>
 </section>
 
-<section id="sorting">
-  <h2>7. Modul Sorting <span class="badge done">Anggota 3, diuji end-to-end</span></h2>
-  <div class="tldr"><b>TLDR:</b> Strategy untuk mengurutkan daftar tugas dengan cara yang dipilih user.</div>
+<!-- ============ SORTING ============ -->
+<section id="sorting" class="panel" role="tabpanel">
+  <h2>Sorting <span class="badge">Anggota 3</span></h2>
+  <p class="lead">Strategy untuk mengurutkan kartu di dalam setiap kolom Kanban.</p>
+  <div class="tldr"><b>Ringkasnya:</b> Controller memeriksa query, lalu <code>SortingService</code> memakai strategi yang dipilih. Hasilnya tidak disimpan ke database.</div>
+
+  <h3>File</h3>
+  <table>
+    <tr><th>File</th><th>Isi</th></tr>
+    <tr><td><code>index.js</code></td><td>Router dan komentar Swagger.</td></tr>
+    <tr><td><code>Sorting.controller.js</code></td><td>Validasi <code>boardId</code>, <code>columnId</code>, dan <code>sortBy</code>. Mengembalikan 400 jika tidak valid.</td></tr>
+    <tr><td><code>SortingService.js</code></td><td>Context Strategy. Menerima daftar tugas dan nama strategi, lalu mengurutkan.</td></tr>
+    <tr><td><code>Sorting.repository.js</code></td><td>Mengambil tugas per board, dengan filter kolom opsional.</td></tr>
+    <tr><td><code>strategies/SortStrategy.js</code></td><td>Kontrak untuk strategi urutan.</td></tr>
+    <tr><td><code>strategies/SortByDeadline.js</code>, <code>SortByPriority.js</code>, <code>SortByAssignee.js</code></td><td>Tiga strategi konkret.</td></tr>
+    <tr><td><code>strategies/sortHelpers.js</code></td><td>Fungsi pembantu bersama.</td></tr>
+    <tr><td><code>strategies/index.js</code></td><td><code>SORT_OPTIONS</code> untuk dropdown dan <code>createSortStrategies()</code>.</td></tr>
+  </table>
+
   <h3>Endpoint</h3>
   <table>
     <tr><th>Method</th><th>Path</th><th>Fungsi</th></tr>
-    <tr><td>GET</td><td><code>/api/sorting/options</code></td><td>Daftar pilihan urutan</td></tr>
-    <tr><td>GET</td><td><code>/api/sorting?sortBy=...</code></td><td>Daftar tugas yang sudah diurutkan</td></tr>
+    <tr><td>GET</td><td><code>/api/sorting/options</code></td><td>Daftar pilihan untuk dropdown</td></tr>
+    <tr><td>GET</td><td><code>/api/sorting?boardId=1&amp;sortBy=priority</code></td><td>Kartu yang sudah diurutkan. <code>columnId</code> opsional.</td></tr>
   </table>
-  <h3>Strategi</h3>
+
+  <h3>Pilihan urutan</h3>
   <table>
-    <tr><th>Nilai <code>sortBy</code></th><th>Kelas</th><th>Label</th></tr>
-    <tr><td><code>deadline</code></td><td><code>SortByDeadline</code></td><td>Deadline terdekat</td></tr>
+    <tr><th><code>sortBy</code></th><th>Kelas</th><th>Label</th></tr>
+    <tr><td><code>deadline</code> (default)</td><td><code>SortByDeadline</code></td><td>Deadline terdekat</td></tr>
     <tr><td><code>priority</code></td><td><code>SortByPriority</code></td><td>High ke Low</td></tr>
     <tr><td><code>assignee</code></td><td><code>SortByAssignee</code></td><td>Nama assignee A-Z</td></tr>
   </table>
+
+  <div class="good"><b>Diuji end-to-end:</b> endpoint options, urutan deadline, dan respons 400 untuk <code>sortBy</code> dan <code>boardId</code> yang tidak valid.</div>
+  <div class="note"><b>Batasan tes:</b> Data uji untuk priority kebetulan memberi urutan yang sama dengan deadline. Jadi tes ini belum membuktikan bahwa <code>priority</code> dan <code>deadline</code> menghasilkan urutan yang berbeda. Perlu data uji tambahan.</div>
 </section>
 
-<section id="reports">
-  <h2>8. Modul Reports <span class="badge done">Anggota 5, diuji end-to-end</span></h2>
-  <div class="tldr"><b>TLDR:</b> Strategy untuk mengekspor data tugas ke CSV, JSON, atau PDF, dan menyimpan riwayat ekspor.</div>
+<!-- ============ REPORTS ============ -->
+<section id="reports" class="panel" role="tabpanel">
+  <h2>Reports <span class="badge">Anggota 5</span></h2>
+  <p class="lead">Strategy untuk mengekspor tugas ke CSV, JSON, atau PDF, dan mencatat setiap ekspor.</p>
+  <div class="tldr"><b>Ringkasnya:</b> <code>ReportService</code> memilih strategi sesuai format, membuat file, lalu menyimpan riwayatnya.</div>
+
+  <h3>File</h3>
+  <table>
+    <tr><th>File</th><th>Isi</th></tr>
+    <tr><td><code>index.js</code></td><td>Endpoint export dan history. Format tidak dikenal menghasilkan 400.</td></tr>
+    <tr><td><code>report.service.js</code></td><td><code>generateReport()</code> memilih strategi, menerapkan filter, lalu menyimpan riwayat dengan status <code>SUCCESS</code> atau <code>FAILED</code>.</td></tr>
+    <tr><td><code>report.repository.js</code></td><td>Mengambil data tugas dan menyimpan tabel <code>export_history</code>.</td></tr>
+    <tr><td><code>strategies/ExportStrategy.js</code></td><td>Kontrak untuk format ekspor.</td></tr>
+    <tr><td><code>strategies/ExportToCSV.js</code>, <code>ExportToJSON.js</code>, <code>ExportToPDF.js</code></td><td>Tiga format konkret.</td></tr>
+    <tr><td><code>strategies/index.js</code></td><td><code>EXPORT_STRATEGIES</code>: <code>csv</code>, <code>json</code>, <code>pdf</code>.</td></tr>
+  </table>
+
   <h3>Endpoint</h3>
   <table>
-    <tr><th>Method</th><th>Path</th><th>Fungsi</th></tr>
-    <tr><td>GET</td><td><code>/api/reports/export</code></td><td>Unduh file ekspor</td></tr>
+    <tr><th>Method</th><th>Path</th><th>Query</th></tr>
+    <tr><td>GET</td><td><code>/api/reports/export</code></td><td><code>format</code> (csv, json, pdf), <code>priority</code>, <code>columnId</code>, <code>requestedBy</code></td></tr>
     <tr><td>GET</td><td><code>/api/reports/history</code></td><td>Riwayat ekspor</td></tr>
   </table>
-  <h3>Strategi</h3>
-  <table>
-    <tr><th>Format</th><th>Kelas</th></tr>
-    <tr><td><code>csv</code></td><td><code>ExportToCSV</code></td></tr>
-    <tr><td><code>json</code></td><td><code>ExportToJSON</code></td></tr>
-    <tr><td><code>pdf</code></td><td><code>ExportToPDF</code></td></tr>
-  </table>
+
+  <div class="good"><b>Diuji end-to-end:</b> CSV berisi header, JSON berisi total dan daftar tugas, PDF diawali <code>%PDF</code>, format <code>xml</code> ditolak dengan 400, dan riwayat bisa dibaca.</div>
 </section>
 
-<section id="setup">
-  <h2>9. Setup, langkah demi langkah</h2>
+<!-- ============ SETUP ============ -->
+<section id="setup" class="panel" role="tabpanel">
+  <h2>Setup, langkah demi langkah</h2>
+  <p class="lead">Lakukan sekali di mesin baru.</p>
+
   <h3>Syarat</h3>
   <ul>
-    <li>Node.js 18 atau lebih baru (dicek dengan Node 24.22.1)</li>
-    <li>PostgreSQL yang sudah berjalan, dan pgAdmin untuk melihat datanya</li>
-    <li>Git</li>
+    <li>Node.js 18 atau lebih baru. Dicek dengan Node 24.22.1.</li>
+    <li>PostgreSQL yang sudah berjalan. pgAdmin opsional, untuk melihat data.</li>
+    <li>Git.</li>
   </ul>
+
   <ol class="steps">
-    <li>Clone repo dan pindah ke branch <code>main</code>:
-<pre>git clone https://github.com/angelicavalencyy/project_sistem_manajemen_workshop_pola_desain.git
+    <li><b>Clone dan pindah ke main.</b>
+<pre><code>git clone https://github.com/angelicavalencyy/project_sistem_manajemen_workshop_pola_desain.git
 cd project_sistem_manajemen_workshop_pola_desain
 git checkout main
-git pull</pre></li>
-    <li>Masuk ke folder backend dan pasang dependency:
-<pre>cd backend
-npm install</pre></li>
-    <li>Salin contoh konfigurasi:
-<pre>cp .env.example .env</pre></li>
-    <li>Isi <code>.env</code> dengan data database. File ini tidak ikut git.
-<pre>PORT=3000
+git pull</code></pre></li>
+
+    <li><b>Pasang dependency.</b>
+<pre><code>cd backend
+npm install</code></pre></li>
+
+    <li><b>Salin contoh konfigurasi.</b>
+<pre><code>cp .env.example .env</code></pre></li>
+
+    <li><b>Isi <code>.env</code>.</b> File ini tidak ikut git. Isi sesuai database milikmu.
+<pre><code>PORT=3000
 DB_CONNECTION=postgres
 DB_HOST=127.0.0.1
 DB_PORT=5432
 DB_DATABASE=nama_database
 DB_USERNAME=nama_user
-DB_PASSWORD=password_user</pre></li>
-    <li>Buat tabel dengan migration:
-<pre>npm run db:migrate</pre>
-    Perintah ini juga membuat database kalau belum ada. Tabel referensi seperti <code>task_action</code> dan <code>notification_channel</code> terisi otomatis.</li>
+DB_PASSWORD=password_user</code></pre></li>
+
+    <li><b>Buat tabel.</b> Perintah ini juga membuat database jika belum ada. Tabel referensi seperti <code>task_action</code> dan <code>notification_channel</code> terisi otomatis.
+<pre><code>npm run db:migrate</code></pre></li>
   </ol>
 </section>
 
-<section id="run">
-  <h2>10. Menjalankan dan menguji</h2>
+<!-- ============ MENJALANKAN ============ -->
+<section id="menjalankan" class="panel" role="tabpanel">
+  <h2>Menjalankan dan menguji</h2>
+  <p class="lead">Setelah setup selesai.</p>
+
   <ol class="steps">
-    <li>Jalankan server dengan auto-reload:
-<pre>npm run dev</pre></li>
-    <li>Buka browser atau curl:
-<pre>http://localhost:3000/health          → {"status":"ok"}
-http://localhost:3000/api-docs        → Swagger UI</pre></li>
-    <li>Jalankan unit test:
-<pre>npm test</pre></li>
-    <li>Contoh membuat tugas (ganti nilai sesuai data di database):
-<pre>curl -X POST http://localhost:3000/api/tasks \
+    <li><b>Jalankan server dengan auto-reload.</b>
+<pre><code>npm run dev</code></pre></li>
+
+    <li><b>Cek server hidup.</b>
+<pre><code>http://localhost:3000/health     → {"status":"ok"}
+http://localhost:3000/api-docs   → Swagger UI</code></pre></li>
+
+    <li><b>Jalankan unit test.</b>
+<pre><code>npm test</code></pre></li>
+
+    <li><b>Buat tugas.</b> Board, kolom, dan user harus sudah ada di database. Ganti nilai id sesuai data kamu.
+<pre><code>curl -X POST http://localhost:3000/api/tasks \
   -H "Content-Type: application/json" \
-  -d '{"boardId":1,"columnId":1,"title":"Revisi Laporan","priority":"medium","createdBy":1,"assigneeIds":[2,3]}'</pre>
-    Lihat console server untuk melihat baris <code>[notifications]</code> dan <code>[activity]</code>.</li>
-    <li>Pantau activity log secara real-time:
-<pre>curl -N http://localhost:3000/api/activity-log/stream</pre></li>
+  -d '{"boardId":1,"columnId":1,"title":"Revisi Laporan","priority":"medium","createdBy":1,"assigneeIds":[2,3]}'</code></pre>
+    Lihat console server. Akan muncul baris <code>[notifications]</code> dan <code>[activity]</code>.</li>
+
+    <li><b>Pantau activity log secara real-time.</b>
+<pre><code>curl -N http://localhost:3000/api/activity-log/stream</code></pre></li>
+
+    <li><b>Coba sorting dan export.</b>
+<pre><code>curl "http://localhost:3000/api/sorting?boardId=1&amp;sortBy=priority"
+curl -o laporan.csv "http://localhost:3000/api/reports/export?format=csv&amp;requestedBy=1"</code></pre></li>
   </ol>
-  <div class="warn"><b>Penting:</b> Data board, kolom, dan user belum ada di database setelah migration. Buat dulu lewat pgAdmin atau skrip seed. Endpoint <code>POST /api/tasks</code> memerlukan id yang sudah ada.</div>
+
+  <div class="note"><b>Penting:</b> Migration tidak mengisi data board, kolom, atau user. Buat dulu lewat pgAdmin, atau dengan skrip seed. Endpoint tugas memerlukan id yang sudah ada.</div>
 </section>
 
-<section id="status">
-  <h2>11. Status saat ini</h2>
+<!-- ============ STATUS ============ -->
+<section id="status" class="panel" role="tabpanel">
+  <h2>Status</h2>
+  <p class="lead">Yang sudah diuji dan yang belum.</p>
   <table>
     <tr><th>Bagian</th><th>Status</th></tr>
-    <tr><td>Setup Express, Swagger, auto-mount modul</td><td><span class="badge done">selesai</span></td></tr>
-    <tr><td>Migration dan model PostgreSQL (dari Fikri)</td><td><span class="badge done">selesai, 6 migration berhasil</span></td></tr>
-    <tr><td>Modul Tasks dan Observer-nya</td><td><span class="badge done">selesai</span></td></tr>
-    <tr><td>Notifications: observer dan strategy</td><td><span class="badge done">selesai, diuji end-to-end</span></td></tr>
-    <tr><td>Activity Log: observer dan SSE</td><td><span class="badge done">selesai, diuji end-to-end</span></td></tr>
-    <tr><td>Sorting</td><td><span class="badge done">diuji end-to-end: urutan deadline dan priority, validasi 400</span></td></tr>
-    <tr><td>Reports</td><td><span class="badge done">diuji end-to-end: CSV, JSON, PDF, dan validasi format 400</span></td></tr>
-    <tr><td>Pengiriman email dan push sungguhan</td><td>tidak dikerjakan (sengaja, sesuai ruang lingkup)</td></tr>
+    <tr><td>Setup Express, Swagger, dan pemasangan modul otomatis</td><td><span class="badge done">selesai</span></td></tr>
+    <tr><td>Migration dan model PostgreSQL</td><td><span class="badge done">6 migration berhasil</span></td></tr>
+    <tr><td>Tasks dan observer-nya</td><td><span class="badge done">selesai</span></td></tr>
+    <tr><td>Notifications</td><td><span class="badge done">diuji end-to-end</span></td></tr>
+    <tr><td>Activity Log dan SSE</td><td><span class="badge done">diuji end-to-end</span></td></tr>
+    <tr><td>Sorting</td><td><span class="badge done">diuji, dengan batasan pada priority</span></td></tr>
+    <tr><td>Reports</td><td><span class="badge done">diuji: CSV, JSON, PDF, dan validasi format</span></td></tr>
+    <tr><td>Email dan push sungguhan</td><td><span class="badge todo">tidak dikerjakan, sesuai ruang lingkup</span></td></tr>
+    <tr><td>Autentikasi</td><td><span class="badge todo">tidak dikerjakan, sesuai keputusan kelompok</span></td></tr>
+    <tr><td>Frontend</td><td><span class="badge todo">placeholder</span></td></tr>
+    <tr><td>Seed data awal</td><td><span class="badge todo">belum ada</span></td></tr>
   </table>
-  <div class="warn"><b>Yang belum ada:</b> autentikasi (sengaja ditiadakan), frontend (placeholder), dan seed data awal.</div>
+  <div class="sub">Semua tes end-to-end memakai data uji yang dibuat dan dihapus lagi di database. Tidak ada data uji yang tertinggal.</div>
 </section>
 
 </main>
 
-<footer>Dokumen ini dibuat dari kode di branch <code>main</code> (commit 8be2464).</footer>
+<footer>Dibuat dari branch <code>main</code>, commit terakhir <code>82f2d56</code>.</footer>
+
+<script>
+(function () {
+  // ---- Tema terang dan gelap ----
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  var saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    toggle.textContent = t === 'dark' ? 'Mode terang' : 'Mode gelap';
+    try { localStorage.setItem('theme', t); } catch (e) {}
+  }
+  toggle.addEventListener('click', function () {
+    applyTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  // ---- Tab ----
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [data-tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  function showTab(id, push) {
+    var found = false;
+    panels.forEach(function (p) {
+      var on = p.id === id;
+      p.classList.toggle('active', on);
+      if (on) found = true;
+    });
+    if (!found) id = 'ringkasan';
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-selected', t.getAttribute('data-tab') === id ? 'true' : 'false');
+    });
+    if (push) history.replaceState(null, '', '#' + id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { showTab(t.getAttribute('data-tab'), true); });
+  });
+  var initial = (location.hash || '').replace('#', '') || 'ringkasan';
+  showTab(initial, false);
+  window.addEventListener('hashchange', function () {
+    showTab((location.hash || '').replace('#', '') || 'ringkasan', false);
+  });
+
+  // ---- Alur interaktif ----
+  var steps = {
+    1: { t: 'Klien mengirim permintaan', b: 'Klien memanggil PATCH /api/tasks/:id/move dengan toColumnId dan actorUserId. Route ini ada di tasks/index.js.' },
+    2: { t: 'Perubahan disimpan', b: 'task-service.js memeriksa bahwa kolom tujuan ada di board yang sama, menyimpan kartu, lalu melanjutkan ke notifikasi. Jika validasi gagal, request berhenti dengan 400.' },
+    3: { t: 'TaskManager memberi tahu pendengar', b: 'taskManager.notifyObservers({ action: "moved", task, fromColumnId, actorUserId }). Setiap pendengar dipanggil dalam try/catch.' },
+    4: { t: 'Adapter menerjemahkan event', b: 'createTaskObserver memanggil buildTaskEvent. Hasilnya event TASK_STATUS_CHANGED dengan daftar assignee, nama pelaku, dan nama kolom asal serta tujuan, diambil dari database.' },
+    5: { t: 'NotificationService memilih penerima', b: 'Penerima adalah semua assignee kecuali pelaku. Untuk tiap penerima, channel aktif dibaca dari notification_preferences. Jika kosong, dipakai in_app.' },
+    6: { t: 'Strategy per channel', b: 'Tiap channel memanggil send(). InAppStrategy dan kanal lain mencetak ke console. Setelah itu service menyimpan baris ke tabel notifications.' },
+    7: { t: 'ActivityLogService mencatat', b: 'Kalimat dibuat, misalnya "Budi memindahkan tugas ... ke tab Done". Kolom asal dan tujuan disimpan di old_value dan new_value. Baris masuk ke activity_logs.' },
+    8: { t: 'Klien menerima lewat SSE', b: 'Setelah disimpan, ActivityLogService memancarkan event "activity". Klien yang membuka /api/activity-log/stream langsung menerima catatan itu.' }
+  };
+  var stepButtons = Array.prototype.slice.call(document.querySelectorAll('.step[data-step]'));
+  var fdTitle = document.getElementById('fd-title');
+  var fdBody = document.getElementById('fd-body');
+  var timer = null;
+  function setStep(n) {
+    stepButtons.forEach(function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-step')) === n);
+    });
+    fdTitle.textContent = n + '. ' + steps[n].t;
+    fdBody.textContent = steps[n].b;
+  }
+  stepButtons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      stopPlay();
+      setStep(Number(b.getAttribute('data-step')));
+    });
+  });
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById('flow-play').textContent = 'Putar';
+  }
+  document.getElementById('flow-play').addEventListener('click', function () {
+    if (timer) { stopPlay(); return; }
+    var n = 1;
+    setStep(n);
+    document.getElementById('flow-play').textContent = 'Jeda';
+    timer = setInterval(function () {
+      n += 1;
+      if (n > 8) { stopPlay(); return; }
+      setStep(n);
+    }, 2200);
+  });
+  document.getElementById('flow-reset').addEventListener('click', function () {
+    stopPlay();
+    stepButtons.forEach(function (b) { b.classList.remove('active'); });
+    fdTitle.textContent = 'Pilih langkah';
+    fdBody.textContent = 'Klik salah satu kotak di atas.';
+  });
+})();
+</script>
 </body>
 </html>
