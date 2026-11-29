@@ -82,6 +82,7 @@
 <nav class="tabs" role="tablist" aria-label="Navigasi bagian dokumen">
   <button role="tab" data-tab="ringkasan" aria-selected="true">Ringkasan</button>
   <button role="tab" data-tab="alur">Alur</button>
+  <button role="tab" data-tab="demo">Demo Swagger</button>
   <button role="tab" data-tab="struktur">Struktur</button>
   <button role="tab" data-tab="tasks">Tasks</button>
   <button role="tab" data-tab="notifications">Notifications</button>
@@ -181,6 +182,39 @@
 
   <h3>Jika salah satu observer gagal</h3>
   <p><code>TaskManager</code> membungkus setiap pemanggilan dengan try/catch. Adapter juga menangkap error-nya sendiri. Jadi kegagalan notifikasi tidak membatalkan perpindahan tugas.</p>
+</section>
+
+<!-- ============ DEMO SWAGGER ============ -->
+<section id="demo" class="panel" role="tabpanel">
+  <h2>Alur demo lewat Swagger</h2>
+  <p class="lead">Buka <code>http://localhost:3000/api-docs</code>. Jalankan langkah berurutan. Di tiap endpoint, klik <b>Try it out</b>, isi kolom, lalu <b>Execute</b>.</p>
+
+  <div class="note"><b>Sebelum mulai:</b> migration tidak mengisi user, tim, board, atau kolom. Isi dulu lewat pgAdmin, lalu catat id-nya. Jalankan server dengan <code>npm run dev</code> supaya output console terlihat di layar.</div>
+
+  <h3>Langkah demo</h3>
+  <table>
+    <tr><th>No</th><th>Endpoint di Swagger</th><th>Isi</th><th>Yang dilihat</th><th>Yang dijelaskan</th></tr>
+    <tr><td>1</td><td><code>POST /api/tasks</code></td><td><code>boardId, columnId, title, priority, createdBy, assigneeIds</code>, misalnya <code>assigneeIds: [2, 3]</code></td><td>Respons 201 berisi tugas baru. Console: <code>[notifications] TASK_CREATED</code> dan baris <code>[IN_APP]</code> untuk tiap assignee.</td><td>Assignee menerima notifikasi. Pembuat tugas (<code>createdBy</code>) tidak.</td></tr>
+    <tr><td>2</td><td><code>GET /api/tasks/board/{boardId}</code></td><td><code>boardId</code></td><td>Kartu tugas dikelompokkan per kolom.</td><td>Tugas tersimpan dan tampil di papan.</td></tr>
+    <tr><td>3</td><td><code>PATCH /api/tasks/{id}/move</code></td><td><code>id</code> dari langkah 1, <code>toColumnId</code>, <code>actorUserId</code></td><td>Respons 200. Console: <code>[activity] ... memindahkan tugas ... ke tab ...</code> dan notifikasi <code>Status tugas berubah</code>.</td><td>Satu aksi memicu dua observer, yaitu Notifications dan Activity Log.</td></tr>
+    <tr><td>4</td><td><code>GET /api/notifications</code></td><td><code>userId</code> seorang assignee</td><td>Daftar notifikasi dengan <code>isRead: false</code>.</td><td>Notifikasi disimpan per penerima.</td></tr>
+    <tr><td>5</td><td><code>PATCH /api/notifications/{id}/read</code></td><td><code>id</code> dari langkah 4</td><td><code>isRead: true</code> dan <code>readAt</code> terisi.</td><td>Penerima bisa menandai notifikasi sudah dibaca.</td></tr>
+    <tr><td>6</td><td><code>GET /api/activity-log</code></td><td>Opsional <code>taskId</code></td><td>Riwayat: <code>created</code>, <code>moved</code>.</td><td>Jejak audit siapa melakukan apa. Stream real-time tidak tampil di Swagger. Tunjukkan dengan <code>curl -N http://localhost:3000/api/activity-log/stream</code> di terminal lain.</td></tr>
+    <tr><td>7</td><td><code>PUT /api/tasks/{id}</code></td><td><code>priority</code> baru, <code>actorUserId</code></td><td>Respons 200. Console: <code>[notifications] TASK_UPDATED</code>.</td><td>Edit kartu. Hanya field yang dikirim yang berubah.</td></tr>
+    <tr><td>8</td><td><code>GET /api/sorting</code></td><td><code>boardId</code>, lalu <code>sortBy</code> diganti <code>deadline</code>, <code>priority</code>, <code>assignee</code></td><td>Urutan kartu berubah sesuai pilihan.</td><td>Satu endpoint, tiga strategi. Data uji harus punya prioritas dan deadline yang berbeda, karena data uji sebelumnya urutannya sama.</td></tr>
+    <tr><td>9</td><td><code>GET /api/reports/export</code></td><td><code>format</code> diganti <code>csv</code>, <code>json</code>, <code>pdf</code>. Isi <code>requestedBy</code>.</td><td>File terunduh. Coba <code>format=xml</code>, hasilnya 400.</td><td>Strategy ekspor. Format yang tidak didukung ditolak.</td></tr>
+    <tr><td>10</td><td><code>GET /api/reports/history</code></td><td>Tanpa isian</td><td>Ekspor yang barusan dibuat, dengan status <code>SUCCESS</code>.</td><td>Setiap ekspor tercatat.</td></tr>
+    <tr><td>11</td><td><code>DELETE /api/tasks/{id}</code></td><td><code>actorUserId</code></td><td>Respons 200 dengan <code>deleted: true</code>. Console: <code>[notifications] TASK_DELETED</code>.</td><td>Soft delete. Baris tugas masih ada di database, hanya <code>deleted_at</code> yang terisi.</td></tr>
+  </table>
+
+  <h3>Bagian console yang perlu ditunjuk</h3>
+  <ul>
+    <li><code>[notifications]</code>: ringkasan event dan jumlah penerima, keluar dari <code>NotificationService</code>.</li>
+    <li><code>[IN_APP]</code>, <code>[EMAIL]</code>, <code>[PUSH]</code>: keluar dari masing-masing strategi channel.</li>
+    <li><code>[activity]</code>: kalimat jejak audit, keluar dari <code>ActivityLogService</code>.</li>
+  </ul>
+
+  <div class="tldr"><b>Urutan bicara yang disarankan:</b> langkah 1 dan 3 untuk Observer, langkah 8 dan 9 untuk Strategy. Langkah 11 menutup demo dengan menunjukkan soft delete.</div>
 </section>
 
 <!-- ============ STRUKTUR ============ -->
@@ -465,7 +499,7 @@ curl -o laporan.csv "http://localhost:3000/api/reports/export?format=csv&amp;req
     <tr><td>Frontend</td><td><span class="badge todo">placeholder</span></td></tr>
     <tr><td>Seed data awal</td><td><span class="badge todo">belum ada</span></td></tr>
   </table>
-  <div class="sub">Semua tes end-to-end memakai data uji yang dibuat dan dihapus lagi di database. Tidak ada data uji yang tertinggal.</div>
+  <div class="sub">Tes end-to-end memakai data uji yang dibuat di database. Data itu dihapus setelah tes, tetapi satu run tes demo sempat meninggalkan user, tim, dan board. Data itu sudah dihapus pada 29 November 2026.</div>
 </section>
 
 </main>
