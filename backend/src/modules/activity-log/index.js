@@ -4,6 +4,12 @@ const createRouter = require('./ActivityLog.router');
 
 const repository = new ActivityLogRepository();
 const activityLogService = new ActivityLogService({ repository });
+const taskManager = require('../tasks/task-manager');
+const { createTaskObserver } = require('../../shared/events/createTaskObserver');
+
+taskManager.subscribe(
+  createTaskObserver({ label: 'activity', onEvent: (event) => activityLogService.update(event) }),
+);
 
 // Auto-mounter (modules/index.js) memasang hasil require() langsung sebagai
 // Express Router, jadi module ini harus meng-export router, bukan objek biasa.

@@ -9,10 +9,10 @@ const EventEmitter = require('events');
 const MAX_DESCRIPTION = 255; // sesuai kolom description STRING(255)
 
 const ACTIONS = Object.freeze({
-  TASK_CREATED: 'CREATED',
-  TASK_UPDATED: 'UPDATED',
-  TASK_DELETED: 'DELETED',
-  TASK_STATUS_CHANGED: 'STATUS_CHANGED',
+  TASK_CREATED: 'created',
+  TASK_UPDATED: 'updated',
+  TASK_DELETED: 'deleted',
+  TASK_STATUS_CHANGED: 'moved',
 });
 
 // Merangkai kalimat jejak audit: "Siapa melakukan apa".

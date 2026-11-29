@@ -9,7 +9,14 @@ const notificationService = new NotificationService({
   strategies: createStrategies(),
 });
 
+const taskManager = require('../tasks/task-manager');
+const { createTaskObserver } = require('../../shared/events/createTaskObserver');
+
 const router = Router();
+
+taskManager.subscribe(
+  createTaskObserver({ label: 'notifications', onEvent: (event) => notificationService.update(event) }),
+);
 
 /**
  * @openapi
